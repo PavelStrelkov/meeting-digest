@@ -6,6 +6,7 @@ import { MAX_TEXT_CHARS } from '@/lib/limits';
 import type { SummarizeFailure, SummarizeSuccess } from '@/lib/types';
 import { GithubIcon, LockIcon, LogoMark } from './icons';
 import { ResultPanel } from './ResultPanel';
+import { Reveal } from './Reveal';
 import type { ResultState } from './result-state';
 import { TranscriptForm } from './TranscriptForm';
 
@@ -14,19 +15,25 @@ const REQUEST_TIMEOUT_MS = 120_000;
 
 const STEPS = [
   {
-    number: '01',
+    number: '1',
+    label: 'Приём текста',
     title: 'Вставьте расшифровку',
     text: 'Текст как есть — с оговорками, повторами и репликами спикеров.',
+    variant: 'left' as const,
   },
   {
-    number: '02',
-    title: 'Модель разбирает встречу',
-    text: 'DeepSeek V4.1 Flash читает текст и возвращает строгий JSON, сервер проверяет его по схеме.',
+    number: '2',
+    label: 'Разбор модели',
+    title: 'Модель читает встречу',
+    text: 'DeepSeek V4.1 Flash возвращает строгий JSON, сервер проверяет его по схеме.',
+    variant: 'up' as const,
   },
   {
-    number: '03',
+    number: '3',
+    label: 'Результат',
     title: 'Заберите задачи',
     text: 'Резюме и список задач. Ответственные и сроки — только из того, что прозвучало.',
+    variant: 'right' as const,
   },
 ];
 
@@ -99,87 +106,107 @@ export function MeetingDigestApp() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden">
-      {/* Фон: цветные пятна и точечная сетка */}
+    <main className="relative min-h-screen overflow-hidden bg-ink-800">
+      {/* Фон: тёплое жёлтое свечение на тёмном — как на лендинге */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-52 left-1/2 h-[520px] w-[980px] -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-200/70 via-violet-200/60 to-sky-200/70 blur-3xl" />
-        <div className="absolute -right-40 top-64 h-80 w-80 rounded-full bg-fuchsia-200/50 blur-3xl" />
-        <div className="absolute -left-32 top-96 h-72 w-72 rounded-full bg-emerald-200/40 blur-3xl" />
-        <div className="bg-dots absolute inset-x-0 top-0 h-[560px] opacity-50 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+        <div className="glow-pulse absolute -top-64 left-1/2 h-[620px] w-[1080px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(252,203,36,0.20),rgba(252,203,36,0))]" />
+        <div className="absolute -left-40 top-1/3 h-[420px] w-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(252,203,36,0.10),transparent)]" />
+        <div className="absolute -right-32 top-2/3 h-[440px] w-[440px] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.06),transparent)]" />
       </div>
 
-      <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
-        <header className="flex items-center justify-between gap-4">
+      {/* Шапка — жёлтая полоса с тёмным текстом, как меню лендинга */}
+      <header className="sticky top-0 z-20 border-b border-black/10 bg-brand text-ink-800">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-indigo-500/25">
-              <LogoMark className="h-6 w-6" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-800 text-brand shadow-sm">
+              <LogoMark className="h-5 w-5" />
             </span>
             <span>
-              <span className="block text-base font-semibold tracking-tight text-slate-900">Итоги встречи</span>
-              <span className="block text-xs text-slate-500">резюме и задачи из расшифровки</span>
+              <span className="block font-display text-base font-bold leading-tight tracking-tight">Итоги встречи</span>
+              <span className="block text-xs text-ink-800/70">резюме и задачи из расшифровки</span>
             </span>
           </div>
           <a
             href="https://github.com/PavelStrelkov/meeting-digest"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/70 px-3.5 py-2 text-xs font-medium text-slate-600 shadow-sm backdrop-blur transition hover:border-slate-300 hover:text-slate-900"
+            className="inline-flex items-center gap-2 rounded-full border border-ink-800/20 px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-ink-800 transition hover:bg-ink-800 hover:text-brand"
           >
             <GithubIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Код на GitHub</span>
           </a>
-        </header>
+        </div>
+      </header>
 
-        <section className="mx-auto mt-12 max-w-3xl text-center sm:mt-16">
-          <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200/70 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-indigo-700 shadow-sm backdrop-blur">
-            <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500" />
-            DeepSeek V4.1 · без регистрации · текст не сохраняется
-          </span>
-          <h1 className="mt-5 text-balance text-3xl font-semibold leading-[1.12] tracking-tight text-slate-900 sm:text-[42px]">
-            Расшифровка встречи{'\u00A0'}
-            <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 bg-clip-text text-transparent">
-              → резюме и задачи
+      <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-14 sm:px-6 lg:pt-20">
+        <Reveal variant="up">
+          <section className="mx-auto max-w-3xl text-center">
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-brand">
+              DeepSeek V4.1 · без регистрации · текст не сохраняется
             </span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-pretty text-[15px] leading-7 text-slate-600">
-            Вставьте текст встречи — приложение вернёт короткое резюме и список задач. Ответственных и сроки укажет только
-            в том случае, если их назвали.
-          </p>
-        </section>
+            <h1 className="mt-5 text-balance font-display text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-[56px]">
+              Расшифровка встречи{' '}
+              <span className="text-brand">→</span>{' '}
+              <br className="hidden sm:block" />
+              <span className="text-brand">резюме и задачи</span>
+            </h1>
+            <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-7 text-white/65">
+              Вставьте текст встречи — приложение вернёт короткое резюме и список задач. Ответственных и сроки укажет только в
+              том случае, если их назвали.
+            </p>
+          </section>
+        </Reveal>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          <TranscriptForm
-            text={text}
-            fieldError={fieldError}
-            isBusy={isBusy}
-            examples={EXAMPLES}
-            onTextChange={handleTextChange}
-            onSubmit={submit}
-            onUseExample={handleUseExample}
-            onClear={handleClear}
-          />
-          <ResultPanel state={result} onRetry={submit} />
+        <div className="mt-12 grid gap-6 lg:grid-cols-2">
+          <Reveal variant="left" className="h-full">
+            <TranscriptForm
+              text={text}
+              fieldError={fieldError}
+              isBusy={isBusy}
+              examples={EXAMPLES}
+              onTextChange={handleTextChange}
+              onSubmit={submit}
+              onUseExample={handleUseExample}
+              onClear={handleClear}
+            />
+          </Reveal>
+          <Reveal variant="right" delayMs={140} className="h-full">
+            <ResultPanel state={result} onRetry={submit} />
+          </Reveal>
         </div>
 
-        <section aria-label="Как это работает" className="mt-10 grid gap-4 sm:grid-cols-3">
-          {STEPS.map((step) => (
-            <article key={step.number} className="rounded-2xl border border-white/70 bg-white/70 p-5 shadow-sm backdrop-blur">
-              <span className="bg-gradient-to-br from-indigo-500 to-fuchsia-500 bg-clip-text text-2xl font-semibold tracking-tight text-transparent">
-                {step.number}
-              </span>
-              <h2 className="mt-2 text-sm font-semibold text-slate-900">{step.title}</h2>
-              <p className="mt-1.5 text-sm leading-6 text-slate-500">{step.text}</p>
-            </article>
-          ))}
+        <section aria-label="Как это работает" className="mt-20">
+          <Reveal variant="up">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">Как это работает</h2>
+          </Reveal>
+          <div className="mt-10 grid gap-12 sm:grid-cols-3 sm:gap-8">
+            {STEPS.map((step, index) => (
+              <Reveal key={step.number} variant={step.variant} delayMs={index * 120}>
+                <article>
+                  <span
+                    className="block font-display text-6xl font-bold leading-none text-white/15 sm:text-7xl"
+                    aria-hidden="true"
+                  >
+                    {step.number}
+                  </span>
+                  <p className="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-brand">{step.label}</p>
+                  <h3 className="mt-2 font-display text-lg font-bold text-white">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-white/60">{step.text}</p>
+                </article>
+              </Reveal>
+            ))}
+          </div>
         </section>
 
-        <footer className="mt-10 flex flex-col items-center gap-2 text-center text-xs leading-5 text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
-            <LockIcon className="h-3.5 w-3.5" />
-            Текст расшифровки отправляется в языковую модель DeepSeek и не сохраняется на сервере.
-          </span>
-          <span>Не вставляйте персональные данные, пароли и другую чувствительную информацию.</span>
-        </footer>
+        <Reveal variant="up">
+          <footer className="mt-20 flex flex-col items-center gap-2 border-t border-white/10 pt-8 text-center text-xs leading-5 text-white/40">
+            <span className="inline-flex items-center gap-1.5">
+              <LockIcon className="h-3.5 w-3.5" />
+              Текст расшифровки отправляется в языковую модель DeepSeek и не сохраняется на сервере.
+            </span>
+            <span>Не вставляйте персональные данные, пароли и другую чувствительную информацию.</span>
+          </footer>
+        </Reveal>
       </div>
     </main>
   );

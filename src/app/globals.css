@@ -1,14 +1,25 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-display: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-pt), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Палитра лендинга multihoma.com: тёмный сине-зелёный и жёлтый */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-ink-900: #071820;
+  --color-ink-800: #0c1f28;
+  --color-ink-700: #10262f;
+  --color-ink-600: #16323d;
+  --color-brand: #fccb24;
+  --color-brand-deep: #e4aa00;
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
-/* Мягкое появление карточек результата */
+/* Мягкое появление результата */
 @keyframes rise-in {
   from {
     opacity: 0;
@@ -21,7 +32,30 @@
 }
 
 .animate-rise {
-  animation: rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Появление блоков при прокрутке — как на лендинге: слева / справа / снизу */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal[data-variant='left'] {
+  transform: translate3d(-56px, 0, 0);
+}
+
+.reveal[data-variant='right'] {
+  transform: translate3d(56px, 0, 0);
+}
+
+.reveal.reveal-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 /* Переливающиеся заглушки, пока модель отвечает */
@@ -37,23 +71,43 @@
 .skeleton {
   background-image: linear-gradient(
     90deg,
-    rgba(226, 232, 240, 0.7) 0%,
-    rgba(199, 210, 254, 0.65) 50%,
-    rgba(226, 232, 240, 0.7) 100%
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(252, 203, 36, 0.18) 50%,
+    rgba(255, 255, 255, 0.06) 100%
   );
   background-size: 200% 100%;
-  animation: shimmer 1.5s linear infinite;
+  animation: shimmer 1.6s linear infinite;
 }
 
-/* Точечная сетка на фоне */
-.bg-dots {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.35) 1px, transparent 1px);
-  background-size: 22px 22px;
+/* Медленное свечение жёлтого пятна на фоне */
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.04);
+  }
+}
+
+.glow-pulse {
+  animation: glow-pulse 9s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-rise,
-  .skeleton {
+  .skeleton,
+  .glow-pulse {
     animation: none;
+  }
+
+  .reveal,
+  .reveal[data-variant='left'],
+  .reveal[data-variant='right'] {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }
