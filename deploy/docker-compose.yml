@@ -1,0 +1,32 @@
+# Боевой запуск на сервере allie (/opt/meeting-digest).
+# Контейнер живёт в сети max-map_internal, чтобы nginx карт (max-map-nginx-1)
+# мог проксировать на него по имени meeting-digest-app:3000.
+#
+# Приложение собирается локально (`npm run build`), на сервер копируется
+# готовая standalone-сборка в ./app — на 1 vCPU собирать Next.js на сервере
+# тяжело. Обновление: docker compose restart app.
+
+services:
+  app:
+    image: node:24-alpine
+    container_name: meeting-digest-app
+    working_dir: /app
+    command: ["node", "server.js"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./app:/app
+    ports:
+      - "127.0.0.1:3002:3000"
+    networks:
+      - shared
+
+networks:
+  shared:
+    external: true
+    name: max-map_internal
