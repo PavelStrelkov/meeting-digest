@@ -3,15 +3,12 @@
 import { useState } from 'react';
 import { EXAMPLES } from '@/lib/example';
 import { MAX_TEXT_CHARS } from '@/lib/limits';
-import type { SummarizeFailure, SummarizeSuccess } from '@/lib/types';
+import { OFFLINE_MESSAGE, isBrowserOnline, requestDigest } from '@/lib/request-digest';
 import { GithubIcon, LockIcon, LogoMark } from './icons';
 import { ResultPanel } from './ResultPanel';
 import { Reveal } from './Reveal';
 import type { ResultState } from './result-state';
 import { TranscriptForm } from './TranscriptForm';
-
-/** Сервер может сделать до двух запросов к модели по 45 секунд — ждём с запасом. */
-const REQUEST_TIMEOUT_MS = 120_000;
 
 const STEPS = [
   {
@@ -36,10 +33,6 @@ const STEPS = [
     variant: 'right' as const,
   },
 ];
-
-function isFailure(payload: SummarizeSuccess | SummarizeFailure): payload is SummarizeFailure {
-  return 'error' in payload;
-}
 
 export function MeetingDigestApp() {
   const [text, setText] = useState('');
@@ -78,31 +71,26 @@ export function MeetingDigestApp() {
     }
 
     setFieldError(null);
+
+    // Без сети запрос не отправляем вообще — сразу говорим, что нет подключения.
+    if (!isBrowserOnline()) {
+      setResult({ kind: 'error', message: OFFLINE_MESSAGE });
+      return;
+    }
+
     setResult({ kind: 'loading', startedAt: Date.now() });
 
-    try {
-      const response = await fetch('/api/summarize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: trimmed }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-      const payload = (await response.json().catch(() => null)) as SummarizeSuccess | SummarizeFailure | null;
-
-      if (!payload || !response.ok || isFailure(payload)) {
-        const message = payload && isFailure(payload) ? payload.error.message : 'Сервер ответил ошибкой. Нажмите «Повторить».';
-        setResult({ kind: 'error', message });
-        return;
-      }
-
-      setResult({
-        kind: 'done',
-        digest: { summary: payload.summary, tasks: payload.tasks },
-        meta: payload.meta,
-      });
-    } catch {
-      setResult({ kind: 'error', message: 'Не получилось связаться с сервером. Проверьте соединение и нажмите «Повторить».' });
+    const outcome = await requestDigest(trimmed);
+    if (!outcome.ok) {
+      setResult({ kind: 'error', message: outcome.message });
+      return;
     }
+
+    setResult({
+      kind: 'done',
+      digest: { summary: outcome.data.summary, tasks: outcome.data.tasks },
+      meta: outcome.data.meta,
+    });
   }
 
   return (
